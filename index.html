@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EMI Loan Calculator</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+      background-color: #f4f4f9;
+      color: #333;
+    }
+    h1 {
+      text-align: center;
+      color: #4CAF50;
+    }
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+      background: #fff;
+      padding: 20px;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+      border-radius: 8px;
+    }
+    .input-group {
+      margin-bottom: 15px;
+    }
+    .input-group label {
+      display: block;
+      margin-bottom: 5px;
+      font-weight: bold;
+    }
+    .input-group input {
+      width: 100%;
+      padding: 8px;
+      box-sizing: border-box;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+    }
+    .button-group {
+      text-align: center;
+      margin-top: 20px;
+    }
+    .button-group button {
+      padding: 10px 20px;
+      margin: 5px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+    .button-group button.calculate {
+      background-color: #4CAF50;
+      color: white;
+    }
+    .button-group button.reset {
+      background-color: #f44336;
+      color: white;
+    }
+    .button-group button.download {
+      background-color: #008CBA;
+      color: white;
+    }
+    .summary {
+      margin-top: 20px;
+      padding: 15px;
+      background-color: #e8f5e9;
+      border-radius: 4px;
+    }
+    .summary h2 {
+      margin-top: 0;
+      color: #2E7D32;
+    }
+    .amortization-table {
+      margin-top: 20px;
+      overflow-x: auto;
+    }
+    .amortization-table table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .amortization-table th, .amortization-table td {
+      padding: 10px;
+      border: 1px solid #ddd;
+      text-align: center;
+    }
+    .amortization-table th {
+      background-color: #4CAF50;
+      color: white;
+    }
+    .amortization-table tr:nth-child(even) {
+      background-color: #f2f2f2;
+    }
+  </style>
+</head>
+<body>
+  <h1>EMI Loan Calculator (PKR)</h1>
+  <div class="container">
+    <div class="input-group">
+      <label for="loanAmount">Loan Amount (PKR):</label>
+      <input type="number" id="loanAmount" placeholder="Enter loan amount">
+    </div>
+    <div class="input-group">
+      <label for="interestRate">Markup/Interest Rate (%):</label>
+      <input type="number" id="interestRate" placeholder="Enter interest rate">
+    </div>
+    <div class="input-group">
+      <label for="tenure">Tenure (Months):</label>
+      <input type="number" id="tenure" placeholder="Enter tenure in months">
+    </div>
+    <div class="button-group">
+      <button class="calculate" onclick="calculateEMI()">Calculate EMI</button>
+      <button class="reset" onclick="resetForm()">Redo</button>
+    </div>
+
+    <div class="summary" id="summary" style="display: none;">
+      <h2>Loan Summary</h2>
+      <p><strong>Loan Amount:</strong> <span id="summaryLoanAmount"></span> PKR</p>
+      <p><strong>Tenure:</strong> <span id="summaryTenure"></span> Months</p>
+      <p><strong>Monthly Installment:</strong> <span id="summaryInstallment"></span> PKR</p>
+    </div>
+
+    <div class="amortization-table" id="amortizationTable" style="display: none;">
+      <h2>Amortization Schedule</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Sr. No</th>
+            <th>Beginning Balance</th>
+            <th>Installment</th>
+            <th>Principal</th>
+            <th>Markup/Interest</th>
+            <th>Closing Balance</th>
+          </tr>
+        </thead>
+        <tbody id="amortizationBody"></tbody>
+      </table>
+    </div>
+
+    <div class="button-group" id="downloadButton" style="display: none;">
+      <button class="download" onclick="downloadPDF()">Download Summary & Schedule as PDF</button>
+    </div>
+  </div>
+
+  <script>
+    function calculateEMI() {
+      const loanAmount = parseFloat(document.getElementById('loanAmount').value);
+      const interestRate = parseFloat(document.getElementById('interestRate').value);
+      const tenure = parseFloat(document.getElementById('tenure').value);
+
+      if (isNaN(loanAmount) || isNaN(interestRate) || isNaN(tenure)) {
+        alert("Please enter valid inputs.");
+        return;
+      }
+
+      const monthlyInterestRate = (interestRate / 100) / 12;
+      const emi = (loanAmount * monthlyInterestRate * Math.pow(1 + monthlyInterestRate, tenure)) /
+                  (Math.pow(1 + monthlyInterestRate, tenure) - 1);
+
+      document.getElementById('summaryLoanAmount').innerText = loanAmount.toLocaleString();
+      document.getElementById('summaryTenure').innerText = tenure;
+      document.getElementById('summaryInstallment').innerText = emi.toFixed(2).toLocaleString();
+
+      document.getElementById('summary').style.display = 'block';
+      document.getElementById('downloadButton').style.display = 'block';
+
+      generateAmortizationSchedule(loanAmount, emi, monthlyInterestRate, tenure);
+    }
+
+    function generateAmortizationSchedule(loanAmount, emi, monthlyInterestRate, tenure) {
+      let balance = loanAmount;
+      let amortizationBody = document.getElementById('amortizationBody');
+      amortizationBody.innerHTML = '';
+
+      for (let i = 1; i <= tenure; i++) {
+        const interest = balance * monthlyInterestRate;
+        const principal = emi - interest;
+        balance -= principal;
+
+        const row = `<tr>
+          <td>${i}</td>
+          <td>${balance.toFixed(2).toLocaleString()}</td>
+          <td>${emi.toFixed(2).toLocaleString()}</td>
+          <td>${principal.toFixed(2).toLocaleString()}</td>
+          <td>${interest.toFixed(2).toLocaleString()}</td>
+          <td>${balance.toFixed(2).toLocaleString()}</td>
+        </tr>`;
+        amortizationBody.innerHTML += row;
+      }
+
+      document.getElementById('amortizationTable').style.display = 'block';
+    }
+
+    function resetForm() {
+      document.getElementById('loanAmount').value = '';
+      document.getElementById('interestRate').value = '';
+      document.getElementById('tenure').value = '';
+      document.getElementById('summary').style.display = 'none';
+      document.getElementById('amortizationTable').style.display = 'none';
+      document.getElementById('downloadButton').style.display = 'none';
+      document.getElementById('amortizationBody').innerHTML = '';
+    }
+
+    function downloadPDF() {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+
+      // Add Loan Summary
+      doc.setFontSize(16);
+      doc.text("Loan Summary", 10, 10);
+      doc.setFontSize(12);
+      doc.text(`Loan Amount: ${document.getElementById('summaryLoanAmount').innerText} PKR`, 10, 20);
+      doc.text(`Tenure: ${document.getElementById('summaryTenure').innerText} Months`, 10, 30);
+      doc.text(`Monthly Installment: ${document.getElementById('summaryInstallment').innerText} PKR`, 10, 40);
+
+      // Add Amortization Schedule
+      doc.setFontSize(16);
+      doc.text("Amortization Schedule", 10, 60);
+      doc.autoTable({
+        startY: 70,
+        head: [['Sr. No', 'Beginning Balance', 'Installment', 'Principal', 'Markup/Interest', 'Closing Balance']],
+        body: Array.from(document.querySelectorAll('#amortizationBody tr')).map(row => Array.from(row.children).map(cell => cell.innerText)),
+      });
+
+      doc.save("Loan_Summary_Amortization_Schedule.pdf");
+    }
+  </script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.24/jspdf.plugin.autotable.min.js"></script>
+</body>
+</html>
